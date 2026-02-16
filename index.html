@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لعبة السلة السعودية</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: linear-gradient(180deg, #1a0a2e 0%, #16213e 40%, #0f3460 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 600px;
+            height: 700px;
+            border: 3px solid #c9a84c;
+            border-radius: 12px;
+            overflow: hidden;
+            background: linear-gradient(180deg, #0d1b2a 0%, #1b2838 60%, #2d1810 90%, #4a2c1a 100%);
+            box-shadow: 0 0 40px rgba(201, 168, 76, 0.3);
+        }
+
+        /* Stars background */
+        #gameContainer::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 60%;
+            background:
+                radial-gradient(1px 1px at 50px 30px, #fff, transparent),
+                radial-gradient(1px 1px at 150px 80px, #fff, transparent),
+                radial-gradient(1px 1px at 280px 50px, #fff, transparent),
+                radial-gradient(1px 1px at 400px 100px, #fff, transparent),
+                radial-gradient(1px 1px at 520px 40px, #fff, transparent),
+                radial-gradient(1px 1px at 100px 150px, #fff, transparent),
+                radial-gradient(1px 1px at 350px 20px, #fff, transparent),
+                radial-gradient(1px 1px at 480px 130px, #fff, transparent),
+                radial-gradient(1.5px 1.5px at 200px 60px, #ffd, transparent),
+                radial-gradient(1.5px 1.5px at 450px 90px, #ffd, transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Desert dunes at bottom */
+        #gameContainer::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 80px;
+            background:
+                radial-gradient(ellipse 300px 60px at 100px 60px, #c9943c, transparent),
+                radial-gradient(ellipse 400px 50px at 400px 70px, #b8863a, transparent),
+                radial-gradient(ellipse 600px 40px at 300px 80px, #a67832, transparent);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        canvas {
+            position: relative;
+            z-index: 1;
+            display: block;
+            cursor: none;
+        }
+
+        #hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+            pointer-events: none;
+        }
+
+        .hud-box {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #c9a84c;
+            border-radius: 10px;
+            padding: 8px 18px;
+            color: #f0e6d0;
+            font-size: 20px;
+            font-weight: bold;
+            text-shadow: 0 1px 3px rgba(0,0,0,0.7);
+            direction: ltr;
+        }
+
+        .hud-box span {
+            color: #ffd700;
+        }
+
+        #missedDisplay .heart {
+            color: #e74c3c;
+            font-size: 22px;
+            margin: 0 2px;
+        }
+
+        #missedDisplay .heart.lost {
+            color: #555;
+        }
+
+        /* Overlays */
+        .overlay {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 20;
+            text-align: center;
+        }
+
+        .overlay.hidden { display: none; }
+
+        .overlay h1 {
+            font-size: 42px;
+            color: #c9a84c;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 10px rgba(201, 168, 76, 0.5);
+        }
+
+        .overlay h2 {
+            font-size: 28px;
+            color: #e74c3c;
+            margin-bottom: 10px;
+        }
+
+        .overlay p {
+            color: #f0e6d0;
+            font-size: 18px;
+            margin-bottom: 8px;
+        }
+
+        .overlay .final-score {
+            font-size: 48px;
+            color: #ffd700;
+            margin: 15px 0;
+            text-shadow: 0 0 20px rgba(255, 215, 0, 0.5);
+        }
+
+        .overlay .items-preview {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            font-size: 40px;
+        }
+
+        .btn {
+            margin-top: 20px;
+            padding: 14px 40px;
+            font-size: 22px;
+            font-weight: bold;
+            color: #1a0a2e;
+            background: linear-gradient(135deg, #ffd700, #c9a84c);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+            pointer-events: all;
+        }
+
+        .btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 20px rgba(255, 215, 0, 0.4);
+        }
+
+        .controls-hint {
+            color: #888;
+            font-size: 14px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="gameContainer">
+    <canvas id="gameCanvas" width="600" height="700"></canvas>
+
+    <div id="hud">
+        <div class="hud-box">⭐ <span id="scoreDisplay">0</span></div>
+        <div class="hud-box" id="missedDisplay">
+            <span class="heart">❤</span><span class="heart">❤</span><span class="heart">❤</span>
+        </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div class="overlay" id="startScreen">
+        <h1>🇸🇦 لعبة السلة السعودية</h1>
+        <p>التقط الأشياء السعودية المتساقطة من السماء!</p>
+        <div class="items-preview">
+            <span title="تمر">🌴</span>
+            <span title="كليجة">🥮</span>
+            <span title="دلة">☕</span>
+        </div>
+        <p style="color: #e74c3c; font-size: 16px; margin-top: 5px;">⚔️ تجنب السيف! يخصم نقطة ⚔️</p>
+        <button class="btn" id="startBtn">ابدأ اللعبة</button>
+        <p class="controls-hint">حرّك الماوس للتحكم بالسلة</p>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div class="overlay hidden" id="gameOverScreen">
+        <h2>انتهت اللعبة!</h2>
+        <p>النتيجة النهائية</p>
+        <div class="final-score" id="finalScore">0</div>
+        <button class="btn" id="restartBtn">العب مرة أخرى</button>
+        <p class="controls-hint">أو اضغط Enter</p>
+    </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const W = canvas.width;
+const H = canvas.height;
+
+// Game state
+let score = 0;
+let missed = 0;
+let maxMissed = 3;
+let items = [];
+let particles = [];
+let gameRunning = false;
+let spawnTimer = 0;
+let spawnInterval = 70; // frames between spawns
+let difficulty = 1;
+let frameCount = 0;
+
+// Saudi items with emoji and Arabic labels
+// isBad = true means catching it LOSES a point
+const saudiItems = [
+    { emoji: '🌴', label: 'تمر', size: 36, isBad: false },
+    { emoji: '🥮', label: 'كليجة', size: 34, isBad: false },
+    { emoji: '⚔️', label: 'سيف', size: 38, isBad: true },
+    { emoji: '☕', label: 'دلة', size: 36, isBad: false },
+];
+
+// Basket
+const basket = {
+    x: W / 2,
+    y: H - 60,
+    width: 80,
+    height: 50,
+    speed: 0,
+    maxSpeed: 8,
+    accel: 0.8,
+    friction: 0.85,
+};
+
+// Input - Mouse control
+let mouseX = W / 2;
+let mouseActive = false;
+
+const container = document.getElementById('gameContainer');
+container.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = e.clientX - rect.left;
+    mouseX = Math.max(basket.width / 2, Math.min(W - basket.width / 2, mouseX));
+    mouseActive = true;
+});
+
+// Touch support for mobile
+container.addEventListener('touchmove', e => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    mouseX = e.touches[0].clientX - rect.left;
+    mouseX = Math.max(basket.width / 2, Math.min(W - basket.width / 2, mouseX));
+    mouseActive = true;
+}, { passive: false });
+
+// Keyboard for Enter to restart
+window.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !gameRunning && !document.getElementById('startScreen').classList.contains('hidden')) {
+        startGame();
+    }
+    if (e.key === 'Enter' && !gameRunning && !document.getElementById('gameOverScreen').classList.contains('hidden')) {
+        restartGame();
+    }
+});
+
+// Buttons
+document.getElementById('startBtn').addEventListener('click', startGame);
+document.getElementById('restartBtn').addEventListener('click', restartGame);
+
+function startGame() {
+    document.getElementById('startScreen').classList.add('hidden');
+    resetGame();
+    gameRunning = true;
+    gameLoop();
+}
+
+function restartGame() {
+    document.getElementById('gameOverScreen').classList.add('hidden');
+    resetGame();
+    gameRunning = true;
+    gameLoop();
+}
+
+function resetGame() {
+    score = 0;
+    missed = 0;
+    items = [];
+    particles = [];
+    spawnTimer = 0;
+    spawnInterval = 70;
+    difficulty = 1;
+    frameCount = 0;
+    basket.x = W / 2;
+    basket.speed = 0;
+    updateHUD();
+}
+
+function spawnItem() {
+    const type = saudiItems[Math.floor(Math.random() * saudiItems.length)];
+    const x = 30 + Math.random() * (W - 60);
+    const speed = 1.5 + Math.random() * 1.5 + difficulty * 0.3;
+    const wobbleAmp = 0.3 + Math.random() * 0.5;
+    const wobbleFreq = 0.02 + Math.random() * 0.02;
+
+    items.push({
+        x, y: -40,
+        speed,
+        type,
+        wobbleAmp,
+        wobbleFreq,
+        wobbleOffset: Math.random() * Math.PI * 2,
+        rotation: 0,
+        rotationSpeed: (Math.random() - 0.5) * 0.04,
+        alive: true,
+    });
+}
+
+function spawnParticles(x, y, color) {
+    for (let i = 0; i < 8; i++) {
+        particles.push({
+            x, y,
+            vx: (Math.random() - 0.5) * 6,
+            vy: -Math.random() * 4 - 1,
+            life: 1,
+            decay: 0.02 + Math.random() * 0.02,
+            size: 3 + Math.random() * 4,
+            color,
+        });
+    }
+}
+
+function spawnScorePopup(x, y) {
+    particles.push({
+        x, y,
+        vx: 0, vy: -2,
+        life: 1, decay: 0.02,
+        size: 0,
+        isText: true,
+        text: '+1',
+        color: '#ffd700',
+    });
+}
+
+function spawnScorePopup_penalty(x, y) {
+    particles.push({
+        x, y,
+        vx: 0, vy: -2,
+        life: 1, decay: 0.02,
+        size: 0,
+        isText: true,
+        text: '-1 ⚔️',
+        color: '#e74c3c',
+    });
+}
+
+function updateHUD() {
+    document.getElementById('scoreDisplay').textContent = score;
+    const hearts = document.querySelectorAll('#missedDisplay .heart');
+    hearts.forEach((h, i) => {
+        h.classList.toggle('lost', i < missed);
+    });
+}
+
+function update() {
+    frameCount++;
+
+    // Increase difficulty over time
+    if (frameCount % 600 === 0) {
+        difficulty += 0.3;
+        if (spawnInterval > 35) spawnInterval -= 3;
+    }
+
+    // Basket movement - smooth follow mouse
+    if (mouseActive) {
+        const dx = mouseX - basket.x;
+        basket.x += dx * 0.25; // smooth easing
+        basket.x = Math.max(basket.width / 2, Math.min(W - basket.width / 2, basket.x));
+    }
+
+    // Spawn items
+    spawnTimer++;
+    if (spawnTimer >= spawnInterval) {
+        spawnItem();
+        spawnTimer = 0;
+    }
+
+    // Update items
+    for (let item of items) {
+        if (!item.alive) continue;
+        item.y += item.speed;
+        item.x += Math.sin(frameCount * item.wobbleFreq + item.wobbleOffset) * item.wobbleAmp;
+        item.rotation += item.rotationSpeed;
+
+        // Check catch
+        const catchDx = item.x - basket.x;
+        const catchDy = item.y - basket.y;
+        if (Math.abs(catchDx) < basket.width / 2 + 10 && catchDy > -10 && catchDy < basket.height / 2) {
+            item.alive = false;
+            if (item.type.isBad) {
+                // Sword! Lose a point
+                score = Math.max(0, score - 1);
+                spawnParticles(item.x, item.y, '#e74c3c');
+                spawnScorePopup_penalty(item.x, item.y - 20);
+            } else {
+                // Good item! Gain a point
+                score++;
+                spawnParticles(item.x, item.y, '#ffd700');
+                spawnScorePopup(item.x, item.y - 20);
+            }
+            updateHUD();
+        }
+
+        // Check missed
+        if (item.y > H + 30) {
+            item.alive = false;
+            missed++;
+            spawnParticles(item.x, H - 10, '#e74c3c');
+            updateHUD();
+            if (missed >= maxMissed) {
+                gameOver();
+                return;
+            }
+        }
+    }
+
+    // Clean up dead items
+    items = items.filter(i => i.alive);
+
+    // Update particles
+    for (let p of particles) {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (!p.isText) p.vy += 0.15;
+        p.life -= p.decay;
+    }
+    particles = particles.filter(p => p.life > 0);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Draw falling items
+    for (let item of items) {
+        if (!item.alive) continue;
+        ctx.save();
+        ctx.translate(item.x, item.y);
+        ctx.rotate(item.rotation);
+        ctx.font = `${item.type.size}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        // Glow - red for sword, gold for good items
+        ctx.shadowColor = item.type.isBad ? '#e74c3c' : '#ffd700';
+        ctx.shadowBlur = item.type.isBad ? 12 : 8;
+        ctx.fillText(item.type.emoji, 0, 0);
+        ctx.shadowBlur = 0;
+        ctx.restore();
+    }
+
+    // Draw basket
+    drawBasket(basket.x, basket.y);
+
+    // Draw particles
+    for (let p of particles) {
+        ctx.globalAlpha = p.life;
+        if (p.isText) {
+            ctx.font = 'bold 22px sans-serif';
+            ctx.fillStyle = p.color;
+            ctx.textAlign = 'center';
+            ctx.fillText(p.text, p.x, p.y);
+        } else {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+    ctx.globalAlpha = 1;
+}
+
+function drawBasket(x, y) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Basket body
+    ctx.beginPath();
+    ctx.moveTo(-40, -15);
+    ctx.lineTo(-32, 20);
+    ctx.lineTo(32, 20);
+    ctx.lineTo(40, -15);
+    ctx.closePath();
+
+    const grad = ctx.createLinearGradient(0, -15, 0, 20);
+    grad.addColorStop(0, '#d4a05a');
+    grad.addColorStop(0.5, '#b8863a');
+    grad.addColorStop(1, '#8b6914');
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = '#6b4e1a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Weave pattern
+    ctx.strokeStyle = 'rgba(107, 78, 26, 0.4)';
+    ctx.lineWidth = 1;
+    for (let i = -25; i <= 25; i += 10) {
+        ctx.beginPath();
+        ctx.moveTo(i - 5, -12);
+        ctx.lineTo(i + 3, 18);
+        ctx.stroke();
+    }
+    for (let j = -5; j <= 15; j += 8) {
+        ctx.beginPath();
+        ctx.moveTo(-35 + (j + 15) * 0.5, j);
+        ctx.lineTo(35 - (j + 15) * 0.5, j);
+        ctx.stroke();
+    }
+
+    // Basket rim
+    ctx.beginPath();
+    ctx.ellipse(0, -15, 42, 6, 0, 0, Math.PI * 2);
+    const rimGrad = ctx.createLinearGradient(-42, -15, 42, -15);
+    rimGrad.addColorStop(0, '#c9943c');
+    rimGrad.addColorStop(0.5, '#e0b050');
+    rimGrad.addColorStop(1, '#c9943c');
+    ctx.fillStyle = rimGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#6b4e1a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.restore();
+}
+
+function gameOver() {
+    gameRunning = false;
+    document.getElementById('finalScore').textContent = score;
+    document.getElementById('gameOverScreen').classList.remove('hidden');
+}
+
+function gameLoop() {
+    if (!gameRunning) return;
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+</script>
+</body>
+</html>
